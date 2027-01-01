@@ -1086,7 +1086,9 @@ class BaseOrchestrator:
                 formats=tuple(self.formats or ()),
                 scheme=ResolvedScheme.from_scheme(
                     self.scheme_context,
-                    preset_name=self._resolve_gguf_preset_string(self.formats or []),
+                    # Only the name tells presets with equal fields apart, such as GGUF:Q4_K_S and GGUF:Q4_K_M.
+                    preset_name=self._resolve_gguf_preset_string(self.formats or [])
+                    or (self.scheme if isinstance(self.scheme, str) else None),
                 ),
                 scale_dtype=self.scale_dtype,
                 quant_block_list=self.quant_block_list,

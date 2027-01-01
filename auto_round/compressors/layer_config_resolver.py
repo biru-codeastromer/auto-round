@@ -513,7 +513,7 @@ def resolve_layer_config(
         INNER_SUPPORTED_LAYER_TYPES if inner_supported_types is None else inner_supported_types
     )
     scheme_value = scheme.value
-    gguf_name = scheme.preset_name if (scheme.preset_name or "").startswith("gguf:") else get_gguf_scheme(scheme_value)
+    gguf_name = get_gguf_scheme(scheme.preset_name) or get_gguf_scheme(scheme_value)
 
     from auto_round import envs
     from auto_round.schemes import format_allows_w8_asym
@@ -593,7 +593,7 @@ def extract_regex_config(
         INNER_SUPPORTED_LAYER_TYPES if inner_supported_types is None else inner_supported_types
     )
     scheme_value = scheme.value
-    gguf_name = scheme.preset_name if (scheme.preset_name or "").startswith("gguf:") else get_gguf_scheme(scheme_value)
+    gguf_name = get_gguf_scheme(scheme.preset_name) or get_gguf_scheme(scheme_value)
     from auto_round import envs
     from auto_round.schemes import format_allows_w8_asym
 

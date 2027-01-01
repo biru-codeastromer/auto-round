@@ -2,6 +2,7 @@ import os
 import shutil
 import sys
 from importlib import import_module
+from test import fixtures
 from test.helpers import eval_generated_prompt, get_model_path, get_tiny_model, save_tiny_model
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -9,7 +10,7 @@ from unittest.mock import MagicMock
 import pytest
 import torch
 from packaging import version
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, LlamaConfig, LlamaForCausalLM
 
 from auto_round import AutoRound
 from auto_round.algorithms.quantization.rtn.config import OptimizedRTNConfig
@@ -115,6 +116,31 @@ def test_make_q3_quants_rmse_scale_matches_levels():
     weights = data**2
     expected = (weights * data * levels).sum(-1) / (weights * levels * levels).sum(-1)
     torch.testing.assert_close(scales, expected)
+
+
+@pytest.mark.parametrize("format", [None, "fake"])
+@pytest.mark.parametrize("scheme", ["GGUF:Q3_K_M", "GGUF:Q4_K_M", "GGUF:Q5_K_M", "GGUF:Q4_1"])
+def test_layer_bits_do_not_depend_on_the_format(scheme, format, tmp_path):
+    """quantize() without a format has to tune for the tensor types of the later GGUF export."""
+    source = str(tmp_path / "source")
+    config = LlamaConfig(
+        vocab_size=64,
+        hidden_size=256,
+        intermediate_size=256,
+        num_hidden_layers=2,
+        num_attention_heads=4,
+    )
+    LlamaForCausalLM(config).save_pretrained(source)
+    fixtures._save_micro_tokenizer(source)
+
+    def resolve_bits(format):
+        autoround = AutoRound(source, scheme=scheme, format=format, iters=0, disable_opt_rtn=True)
+        autoround.post_init()
+        return {name: layer_config["bits"] for name, layer_config in autoround.layer_config.items()}
+
+    bits = resolve_bits(scheme.lower())
+    assert len(set(bits.values())) > 1
+    assert resolve_bits(format) == bits
 
 
 class TestGGUF:
